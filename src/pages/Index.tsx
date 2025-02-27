@@ -4,9 +4,12 @@ import { useNavigate } from "react-router-dom";
 import LinkedInAuth from "@/components/LinkedInAuth";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Sparkles, Users, Zap } from "lucide-react";
+import { PortfolioTemplate } from "@/types/portfolio";
+import TemplateCard from "@/components/TemplateCard";
 
 const Index = () => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<PortfolioTemplate>("classic");
   const navigate = useNavigate();
 
   // Handle scroll events for navbar transparency effect
@@ -28,6 +31,42 @@ const Index = () => {
     }
   };
 
+  // Template showcase data
+  const templates = [
+    {
+      id: "classic",
+      title: "Classic",
+      description: "Traditional layout with clean sections for experience, education, and skills.",
+      thumbnail: "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=800&auto=format&fit=crop&q=60&ixlib=rb-4.0.3"
+    },
+    {
+      id: "modern",
+      title: "Modern",
+      description: "Contemporary design with timeline-based layout and sidebar elements.",
+      thumbnail: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800&auto=format&fit=crop&q=60&ixlib=rb-4.0.3"
+    },
+    {
+      id: "minimal",
+      title: "Minimal",
+      description: "Elegant, minimalist design focusing on typography and whitespace.",
+      thumbnail: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&auto=format&fit=crop&q=60&ixlib=rb-4.0.3"
+    },
+    {
+      id: "creative",
+      title: "Creative",
+      description: "Bold, expressive layout with decorative elements and gradients.",
+      thumbnail: "https://images.unsplash.com/photo-1487058792275-0ad4aaf24ca7?w=800&auto=format&fit=crop&q=60&ixlib=rb-4.0.3"
+    }
+  ];
+
+  const handleTemplateSelect = (template: PortfolioTemplate) => {
+    setSelectedTemplate(template);
+  };
+
+  const handleViewDemo = () => {
+    navigate(`/portfolio/demo?template=${selectedTemplate}`);
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Navigation */}
@@ -46,6 +85,13 @@ const Index = () => {
           </div>
           
           <nav className="hidden md:flex items-center gap-6">
+            <Button 
+              variant="ghost" 
+              className="text-sm font-medium"
+              onClick={() => scrollTo("templates")}
+            >
+              Templates
+            </Button>
             <Button 
               variant="ghost" 
               className="text-sm font-medium"
@@ -96,9 +142,9 @@ const Index = () => {
                 variant="outline" 
                 size="lg" 
                 className="min-w-[220px]"
-                onClick={() => navigate("/portfolio/demo")}
+                onClick={() => scrollTo("templates")}
               >
-                View Demo <ArrowRight className="ml-2 h-4 w-4" />
+                Browse Templates <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -108,8 +154,44 @@ const Index = () => {
         <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent"></div>
       </section>
 
+      {/* Templates Showcase Section */}
+      <section id="templates" className="py-24 bg-background">
+        <div className="container px-4">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <h2 className="text-3xl font-bold tracking-tight mb-4">Choose Your Template</h2>
+            <p className="text-muted-foreground">
+              Select from our professionally designed templates to showcase your skills and experience
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+            {templates.map((template) => (
+              <TemplateCard
+                key={template.id}
+                template={template.id as PortfolioTemplate}
+                title={template.title}
+                description={template.description}
+                thumbnail={template.thumbnail}
+                isActive={selectedTemplate === template.id}
+                onSelect={handleTemplateSelect}
+              />
+            ))}
+          </div>
+          
+          <div className="flex justify-center">
+            <Button 
+              size="lg" 
+              onClick={handleViewDemo}
+              className="px-8"
+            >
+              Preview Selected Template <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </section>
+
       {/* Features Section */}
-      <section id="features" className="py-24 bg-background">
+      <section id="features" className="py-24 bg-muted/30">
         <div className="container px-4">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-3xl font-bold tracking-tight mb-4">Features</h2>
@@ -139,7 +221,7 @@ const Index = () => {
       </section>
 
       {/* How It Works Section */}
-      <section id="how-it-works" className="py-24 bg-muted/30">
+      <section id="how-it-works" className="py-24 bg-background">
         <div className="container px-4">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-3xl font-bold tracking-tight mb-4">How It Works</h2>
@@ -169,7 +251,7 @@ const Index = () => {
       </section>
       
       {/* CTA Section */}
-      <section id="cta" className="py-24 bg-background">
+      <section id="cta" className="py-24 bg-muted/30">
         <div className="container px-4">
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="text-3xl font-bold tracking-tight mb-4">
