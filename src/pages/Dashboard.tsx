@@ -5,19 +5,20 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, ExternalLink, Share2 } from "lucide-react";
+import { ArrowLeft, Copy, Download, ExternalLink, Printer, Share2 } from "lucide-react";
 import { getAuthCodeFromUrl, fetchLinkedInData, LinkedInData } from "@/services/linkedin";
 import LoadingState from "@/components/LoadingState";
-import ProfileCard from "@/components/ProfileCard";
-import ExperienceSection from "@/components/ExperienceSection";
-import EducationSection from "@/components/EducationSection";
-import SkillsSection from "@/components/SkillsSection";
+import PortfolioSettingsPanel from "@/components/PortfolioSettingsPanel";
+import TemplatePreview from "@/components/TemplatePreview";
+import { PortfolioSettings, defaultPortfolioSettings } from "@/types/portfolio";
+import html2pdf from 'html2pdf.js';
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [linkedInData, setLinkedInData] = useState<LinkedInData | null>(null);
   const [portfolioUrl, setPortfolioUrl] = useState<string>("");
+  const [portfolioSettings, setPortfolioSettings] = useState<PortfolioSettings>(defaultPortfolioSettings);
   
   useEffect(() => {
     const fetchData = async () => {
@@ -61,8 +62,68 @@ const Dashboard = () => {
   
   const handleViewPortfolio = () => {
     if (linkedInData) {
-      navigate(`/portfolio/${linkedInData.profile.id}`);
+      const searchParams = new URLSearchParams();
+      searchParams.append('template', portfolioSettings.template);
+      
+      // Add other settings as needed
+      if (!portfolioSettings.showExperience) searchParams.append('hideExperience', 'true');
+      if (!portfolioSettings.showEducation) searchParams.append('hideEducation', 'true');
+      if (!portfolioSettings.showSkills) searchParams.append('hideSkills', 'true');
+      
+      const queryString = searchParams.toString();
+      navigate(`/portfolio/${linkedInData.profile.id}${queryString ? `?${queryString}` : ''}`);
     }
+  };
+  
+  const handleSettingsChange = (newSettings: PortfolioSettings) => {
+    setPortfolioSettings(newSettings);
+  };
+
+  const handleContact = () => {
+    if (linkedInData?.profile.email) {
+      window.location.href = `mailto:${linkedInData.profile.email}`;
+    }
+  };
+  
+  const handlePrint = () => {
+    window.print();
+  };
+  
+  const handleDownloadPDF = () => {
+    if (!linkedInData) return;
+    
+    toast.info("Preparing PDF download...");
+    
+    const content = document.getElementById('portfolio-preview');
+    if (!content) {
+      toast.error("Could not generate PDF. Please try again.");
+      return;
+    }
+    
+    // Create a clone of the content to manipulate for PDF
+    const clonedContent = content.cloneNode(true) as HTMLElement;
+    
+    // Remove any elements with print:hidden class
+    const printHiddenElements = clonedContent.querySelectorAll('.print\\:hidden');
+    printHiddenElements.forEach(element => {
+      element.remove();
+    });
+    
+    const options = {
+      margin: 10,
+      filename: `${linkedInData.profile.firstName}_${linkedInData.profile.lastName}_Portfolio.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    
+    // Generate and download PDF
+    html2pdf().from(clonedContent).set(options).save().then(() => {
+      toast.success("PDF downloaded successfully!");
+    }).catch(err => {
+      console.error("PDF generation error:", err);
+      toast.error("Failed to generate PDF. Please try again.");
+    });
   };
   
   if (isLoading) {
@@ -112,13 +173,13 @@ const Dashboard = () => {
           
           <div className="flex items-center gap-2">
             <Button 
-              variant="secondary"
+              variant="outline"
               size="sm"
               className="gap-1.5"
-              onClick={handleCopyLink}
+              onClick={handleDownloadPDF}
             >
-              <Copy className="h-4 w-4" />
-              <span className="hidden sm:inline">Copy Link</span>
+              <Download className="h-4 w-4" />
+              <span className="hidden sm:inline">Download PDF</span>
             </Button>
             
             <Button 
@@ -127,95 +188,130 @@ const Dashboard = () => {
               onClick={handleViewPortfolio}
             >
               <ExternalLink className="h-4 w-4" />
-              <span>View Portfolio</span>
+              <span className="hidden sm:inline">View</span>
             </Button>
           </div>
         </div>
       </header>
       
       <main className="container py-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Profile column */}
-          <div className="md:col-span-1">
-            <div className="sticky top-24 space-y-6">
-              <ProfileCard profile={linkedInData.profile} />
+        <Tabs defaultValue="customize">
+          <TabsList className="mb-6">
+            <TabsTrigger value="customize">Customize</TabsTrigger>
+            <TabsTrigger value="preview">Preview</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="customize" className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {/* Settings column */}
+              <div className="md:col-span-1">
+                <div className="sticky top-24 space-y-6">
+                  <PortfolioSettingsPanel 
+                    settings={portfolioSettings}
+                    onSettingsChange={handleSettingsChange}
+                  />
+                  
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Share Your Portfolio</CardTitle>
+                      <CardDescription>
+                        Your portfolio is now live and ready to share.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={portfolioUrl}
+                          readOnly
+                          className="flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+                        />
+                        <Button 
+                          size="icon" 
+                          variant="ghost"
+                          onClick={handleCopyLink}
+                        >
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                    <CardFooter className="flex flex-col space-y-2">
+                      <Button 
+                        variant="outline" 
+                        className="w-full"
+                        onClick={handleViewPortfolio}
+                      >
+                        <ExternalLink className="mr-2 h-4 w-4" />
+                        View Portfolio
+                      </Button>
+                      
+                      <Button 
+                        variant="outline" 
+                        className="w-full"
+                        onClick={handleDownloadPDF}
+                      >
+                        <Download className="mr-2 h-4 w-4" />
+                        Download PDF
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                </div>
+              </div>
               
-              <Card>
-                <CardHeader>
-                  <CardTitle>Share Your Portfolio</CardTitle>
-                  <CardDescription>
-                    Your portfolio is now live and ready to share.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={portfolioUrl}
-                      readOnly
-                      className="flex-1 rounded-md border bg-background px-3 py-2 text-sm"
-                    />
-                    <Button 
-                      size="icon" 
-                      variant="ghost"
-                      onClick={handleCopyLink}
-                    >
-                      <Copy className="h-4 w-4" />
-                    </Button>
+              {/* Preview column */}
+              <div className="md:col-span-2">
+                <div className="bg-background border rounded-lg p-6 shadow-sm">
+                  <div className="border-b pb-4 mb-6">
+                    <h2 className="text-xl font-semibold">Template Preview</h2>
+                    <p className="text-muted-foreground">This is how your portfolio will look with the selected template.</p>
                   </div>
-                </CardContent>
-                <CardFooter className="flex justify-between">
+                  
+                  <div className="transform scale-[0.85] origin-top">
+                    <TemplatePreview 
+                      data={linkedInData}
+                      settings={portfolioSettings}
+                      onContact={handleContact}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="preview" className="animate-fade-in">
+            <div className="bg-background rounded-lg border shadow-sm p-6 md:p-12">
+              <div className="flex justify-end mb-6 print:hidden">
+                <div className="flex items-center gap-2">
                   <Button 
                     variant="outline" 
-                    className="w-full"
-                    onClick={handleViewPortfolio}
+                    size="sm"
+                    onClick={handlePrint}
                   >
-                    <ExternalLink className="mr-2 h-4 w-4" />
-                    View Portfolio
+                    <Printer className="mr-2 h-4 w-4" />
+                    Print
                   </Button>
-                </CardFooter>
-              </Card>
+                  
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={handleDownloadPDF}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    PDF
+                  </Button>
+                </div>
+              </div>
+              
+              <div id="portfolio-preview">
+                <TemplatePreview 
+                  data={linkedInData}
+                  settings={portfolioSettings}
+                  onContact={handleContact}
+                />
+              </div>
             </div>
-          </div>
-          
-          {/* Content column */}
-          <div className="md:col-span-2">
-            <Tabs defaultValue="preview">
-              <TabsList className="mb-6">
-                <TabsTrigger value="preview">Preview</TabsTrigger>
-                <TabsTrigger value="customize">Customize</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="preview" className="space-y-8 animate-fade-in">
-                <ExperienceSection experiences={linkedInData.experiences} />
-                <EducationSection education={linkedInData.education} />
-                <SkillsSection skills={linkedInData.skills} />
-              </TabsContent>
-              
-              <TabsContent value="customize" className="animate-fade-in">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Customization Options</CardTitle>
-                    <CardDescription>
-                      Customize the look and feel of your portfolio.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-muted-foreground">
-                      Customization features coming soon! In the future, you'll be able to:
-                    </p>
-                    <ul className="mt-4 space-y-2 list-disc list-inside text-muted-foreground">
-                      <li>Choose from different themes and layouts</li>
-                      <li>Rearrange sections in your portfolio</li>
-                      <li>Add custom sections and projects</li>
-                      <li>Upload a custom background image</li>
-                    </ul>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            </Tabs>
-          </div>
-        </div>
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );

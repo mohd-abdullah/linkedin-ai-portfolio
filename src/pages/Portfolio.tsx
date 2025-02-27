@@ -1,21 +1,23 @@
 
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { fetchLinkedInData, LinkedInData } from "@/services/linkedin";
 import LoadingState from "@/components/LoadingState";
-import ProfileCard from "@/components/ProfileCard";
-import ExperienceSection from "@/components/ExperienceSection";
-import EducationSection from "@/components/EducationSection";
-import SkillsSection from "@/components/SkillsSection";
+import TemplatePreview from "@/components/TemplatePreview";
 import { ArrowLeft, Download, Mail, Printer } from "lucide-react";
+import { PortfolioSettings, defaultPortfolioSettings } from "@/types/portfolio";
+import html2pdf from 'html2pdf.js';
+import { toast } from "sonner";
 
 const Portfolio = () => {
   const params = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(true);
   const [data, setData] = useState<LinkedInData | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [portfolioSettings, setPortfolioSettings] = useState<PortfolioSettings>(defaultPortfolioSettings);
   
   useEffect(() => {
     const handleScroll = () => {
@@ -28,6 +30,22 @@ const Portfolio = () => {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+  
+  useEffect(() => {
+    // Parse query parameters to get template and other settings
+    const template = searchParams.get('template') as PortfolioSettings['template'] || defaultPortfolioSettings.template;
+    const hideExperience = searchParams.get('hideExperience') === 'true';
+    const hideEducation = searchParams.get('hideEducation') === 'true';
+    const hideSkills = searchParams.get('hideSkills') === 'true';
+    
+    setPortfolioSettings({
+      ...defaultPortfolioSettings,
+      template,
+      showExperience: !hideExperience,
+      showEducation: !hideEducation,
+      showSkills: !hideSkills,
+    });
+  }, [searchParams]);
   
   useEffect(() => {
     const fetchData = async () => {
@@ -57,6 +75,43 @@ const Portfolio = () => {
     if (data?.profile.email) {
       window.location.href = `mailto:${data.profile.email}`;
     }
+  };
+  
+  const handleDownloadPDF = () => {
+    if (!data) return;
+    
+    toast.info("Preparing PDF download...");
+    
+    const content = document.getElementById('portfolio-content');
+    if (!content) {
+      toast.error("Could not generate PDF. Please try again.");
+      return;
+    }
+    
+    // Create a clone of the content to manipulate for PDF
+    const clonedContent = content.cloneNode(true) as HTMLElement;
+    
+    // Remove any elements with print:hidden class
+    const printHiddenElements = clonedContent.querySelectorAll('.print\\:hidden');
+    printHiddenElements.forEach(element => {
+      element.remove();
+    });
+    
+    const options = {
+      margin: 10,
+      filename: `${data.profile.firstName}_${data.profile.lastName}_Portfolio.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    
+    // Generate and download PDF
+    html2pdf().from(clonedContent).set(options).save().then(() => {
+      toast.success("PDF downloaded successfully!");
+    }).catch(err => {
+      console.error("PDF generation error:", err);
+      toast.error("Failed to generate PDF. Please try again.");
+    });
   };
   
   if (isLoading) {
@@ -116,6 +171,14 @@ const Portfolio = () => {
               <Printer className="h-5 w-5" />
             </Button>
             
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={handleDownloadPDF}
+            >
+              <Download className="h-5 w-5" />
+            </Button>
+            
             {data.profile.email && (
               <Button 
                 variant="default"
@@ -132,42 +195,12 @@ const Portfolio = () => {
       </header>
       
       <main className="container py-8 md:py-16 px-4 md:px-8">
-        <div className="max-w-5xl mx-auto">
-          {/* Profile section */}
-          <section className="mb-12 animate-fade-in">
-            <ProfileCard profile={data.profile} />
-          </section>
-          
-          {/* Experience section */}
-          <section className="mb-12 animate-slide-up" style={{ animationDelay: "100ms" }}>
-            <ExperienceSection experiences={data.experiences} />
-          </section>
-          
-          {/* Education section */}
-          <section className="mb-12 animate-slide-up" style={{ animationDelay: "200ms" }}>
-            <EducationSection education={data.education} />
-          </section>
-          
-          {/* Skills section */}
-          <section className="mb-12 animate-slide-up" style={{ animationDelay: "300ms" }}>
-            <SkillsSection skills={data.skills} />
-          </section>
-          
-          {/* Contact section */}
-          <section className="print:hidden animate-slide-up" style={{ animationDelay: "400ms" }}>
-            <div className="bg-muted/30 rounded-lg p-8 text-center">
-              <h2 className="text-2xl font-semibold mb-4">Get in Touch</h2>
-              <p className="text-muted-foreground mb-6 max-w-lg mx-auto">
-                Interested in working together? Feel free to reach out to discuss opportunities.
-              </p>
-              {data.profile.email && (
-                <Button onClick={handleContact}>
-                  <Mail className="mr-2 h-4 w-4" />
-                  Contact Me
-                </Button>
-              )}
-            </div>
-          </section>
+        <div id="portfolio-content">
+          <TemplatePreview 
+            data={data}
+            settings={portfolioSettings}
+            onContact={handleContact}
+          />
         </div>
       </main>
       
