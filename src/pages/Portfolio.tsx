@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { fetchLinkedInData, LinkedInData } from "@/services/linkedin";
+import { enhanceLinkedInProfile, EnhancementOptions } from "@/services/gemini";
 import LoadingState from "@/components/LoadingState";
 import TemplatePreview from "@/components/TemplatePreview";
-import { ArrowLeft, Download, Mail, Printer } from "lucide-react";
+import { ArrowLeft, Download, Mail, Printer, Sparkles } from "lucide-react";
 import { PortfolioSettings, defaultPortfolioSettings } from "@/types/portfolio";
 import html2pdf from 'html2pdf.js';
 import { toast } from "sonner";
@@ -15,9 +16,12 @@ const Portfolio = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(true);
+  const [isEnhancing, setIsEnhancing] = useState(false);
   const [data, setData] = useState<LinkedInData | null>(null);
+  const [originalData, setOriginalData] = useState<LinkedInData | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [portfolioSettings, setPortfolioSettings] = useState<PortfolioSettings>(defaultPortfolioSettings);
+  const [enhancementCount, setEnhancementCount] = useState(0);
   
   useEffect(() => {
     const handleScroll = () => {
@@ -56,6 +60,7 @@ const Portfolio = () => {
         // In a real app, we would fetch the specific user's data using the ID
         const data = await fetchLinkedInData("demo");
         setData(data);
+        setOriginalData(JSON.parse(JSON.stringify(data))); // Store original data
       } catch (error) {
         console.error("Error fetching portfolio data:", error);
       } finally {
@@ -113,11 +118,59 @@ const Portfolio = () => {
       toast.error("Failed to generate PDF. Please try again.");
     });
   };
+
+  // New function to handle AI enhancement
+  const handleEnhanceWithAI = async () => {
+    if (!data || isEnhancing) return;
+    
+    setIsEnhancing(true);
+    setEnhancementCount(prev => prev + 1);
+    
+    try {
+      // Create enhancement options that change based on the number of times enhanced
+      // This creates a different enhancement experience each time
+      const enhancementOptions: EnhancementOptions = {
+        // Cycle through different enhancement combinations
+        enhanceSummary: enhancementCount % 4 !== 0, // 3 out of 4 times
+        enhanceExperience: enhancementCount % 3 !== 0, // 2 out of 3 times
+        enhanceSkills: enhancementCount % 2 === 0, // Every other time
+      };
+      
+      toast.info(
+        `AI Enhancement #${enhancementCount + 1}: ${
+          Object.entries(enhancementOptions)
+            .filter(([_, value]) => value)
+            .map(([key]) => key.replace('enhance', ''))
+            .join(', ')
+        }`
+      );
+      
+      const enhancedData = await enhanceLinkedInProfile(
+        // Use original data as the base each time to avoid compounding enhancements
+        originalData ? JSON.parse(JSON.stringify(originalData)) : data, 
+        enhancementOptions
+      );
+      
+      setData(enhancedData);
+    } catch (error) {
+      console.error("Error enhancing portfolio:", error);
+      toast.error("Failed to enhance portfolio with AI");
+    } finally {
+      setIsEnhancing(false);
+    }
+  };
   
-  if (isLoading) {
+  const handleResetToOriginal = () => {
+    if (originalData) {
+      setData(JSON.parse(JSON.stringify(originalData)));
+      toast.success("Portfolio reset to original data");
+    }
+  };
+  
+  if (isLoading || isEnhancing) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <LoadingState message="Loading portfolio..." />
+        <LoadingState message={isEnhancing ? "AI is enhancing your portfolio..." : "Loading portfolio..."} />
       </div>
     );
   }
@@ -195,6 +248,38 @@ const Portfolio = () => {
       </header>
       
       <main className="container py-8 md:py-16 px-4 md:px-8">
+        {/* AI Enhancement Actions */}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 print:hidden">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button
+              variant="default"
+              onClick={handleEnhanceWithAI}
+              disabled={isEnhancing}
+              className="relative overflow-hidden group"
+            >
+              <span className="absolute inset-0 bg-gradient-to-r from-primary/0 via-primary/10 to-primary/0 group-hover:animate-shimmer"></span>
+              <Sparkles className="mr-2 h-4 w-4" />
+              Enhance with AI
+            </Button>
+            
+            {enhancementCount > 0 && (
+              <Button
+                variant="outline"
+                onClick={handleResetToOriginal}
+                className="gap-1.5"
+              >
+                Reset to Original
+              </Button>
+            )}
+          </div>
+          
+          {enhancementCount > 0 && (
+            <div className="text-sm text-muted-foreground">
+              <span className="font-medium">AI Enhanced</span> · {enhancementCount} time{enhancementCount !== 1 && 's'}
+            </div>
+          )}
+        </div>
+        
         <div id="portfolio-content">
           <TemplatePreview 
             data={data}
