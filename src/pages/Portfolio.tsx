@@ -6,7 +6,7 @@ import { fetchLinkedInData, LinkedInData } from "@/services/linkedin";
 import { enhanceLinkedInProfile, EnhancementOptions } from "@/services/gemini";
 import LoadingState from "@/components/LoadingState";
 import TemplatePreview from "@/components/TemplatePreview";
-import { ArrowLeft, Download, Mail, Printer, Sparkles } from "lucide-react";
+import { ArrowLeft, Download, Mail, Printer, Sparkles, LayoutGrid, Briefcase, GraduationCap, Code, FileText } from "lucide-react";
 import { PortfolioSettings, defaultPortfolioSettings } from "@/types/portfolio";
 import html2pdf from 'html2pdf.js';
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ const Portfolio = () => {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [portfolioSettings, setPortfolioSettings] = useState<PortfolioSettings>(defaultPortfolioSettings);
   const [enhancementCount, setEnhancementCount] = useState(0);
+  const [activeSection, setActiveSection] = useState("intro");
   
   useEffect(() => {
     const handleScroll = () => {
@@ -29,6 +30,20 @@ const Portfolio = () => {
       const height = document.body.scrollHeight - window.innerHeight;
       const progress = height ? (scrollY / height) * 100 : 0;
       setScrollProgress(progress);
+      
+      // Update active section based on scroll position
+      const sections = ["intro", "experience", "education", "skills", "projects", "posts", "contact"];
+      
+      for (const section of sections) {
+        const element = document.getElementById(section);
+        if (element) {
+          const rect = element.getBoundingClientRect();
+          if (rect.top <= 200 && rect.bottom >= 200) {
+            setActiveSection(section);
+            break;
+          }
+        }
+      }
     };
     
     window.addEventListener("scroll", handleScroll);
@@ -70,6 +85,14 @@ const Portfolio = () => {
     
     fetchData();
   }, [params.id]);
+  
+  // Function to scroll to a section
+  const scrollToSection = (sectionId: string) => {
+    const section = document.getElementById(sectionId);
+    if (section) {
+      section.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
   
   // Functions for portfolio actions
   const handlePrint = () => {
@@ -246,6 +269,89 @@ const Portfolio = () => {
           </div>
         </div>
       </header>
+      
+      {/* Section Navigation */}
+      <div className="sticky top-16 bg-background/80 backdrop-blur-md z-30 border-b print:hidden">
+        <div className="container overflow-x-auto">
+          <div className="flex space-x-1 py-2">
+            <Button 
+              variant={activeSection === "intro" ? "default" : "ghost"} 
+              size="sm" 
+              onClick={() => scrollToSection("intro")}
+              className="flex items-center gap-1.5"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              <span>Intro</span>
+            </Button>
+            
+            {portfolioSettings.showExperience && (
+              <Button 
+                variant={activeSection === "experience" ? "default" : "ghost"} 
+                size="sm" 
+                onClick={() => scrollToSection("experience")}
+                className="flex items-center gap-1.5"
+              >
+                <Briefcase className="h-3.5 w-3.5" />
+                <span>Experience</span>
+              </Button>
+            )}
+            
+            {portfolioSettings.showEducation && (
+              <Button 
+                variant={activeSection === "education" ? "default" : "ghost"} 
+                size="sm" 
+                onClick={() => scrollToSection("education")}
+                className="flex items-center gap-1.5"
+              >
+                <GraduationCap className="h-3.5 w-3.5" />
+                <span>Education</span>
+              </Button>
+            )}
+            
+            {portfolioSettings.showSkills && (
+              <Button 
+                variant={activeSection === "skills" ? "default" : "ghost"} 
+                size="sm" 
+                onClick={() => scrollToSection("skills")}
+                className="flex items-center gap-1.5"
+              >
+                <Code className="h-3.5 w-3.5" />
+                <span>Skills</span>
+              </Button>
+            )}
+            
+            <Button 
+              variant={activeSection === "projects" ? "default" : "ghost"} 
+              size="sm" 
+              onClick={() => scrollToSection("projects")}
+              className="flex items-center gap-1.5"
+            >
+              <Code className="h-3.5 w-3.5" />
+              <span>Projects</span>
+            </Button>
+            
+            <Button 
+              variant={activeSection === "posts" ? "default" : "ghost"} 
+              size="sm" 
+              onClick={() => scrollToSection("posts")}
+              className="flex items-center gap-1.5"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Posts</span>
+            </Button>
+            
+            <Button 
+              variant={activeSection === "contact" ? "default" : "ghost"} 
+              size="sm" 
+              onClick={() => scrollToSection("contact")}
+              className="flex items-center gap-1.5"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>Contact</span>
+            </Button>
+          </div>
+        </div>
+      </div>
       
       <main className="container py-8 md:py-16 px-4 md:px-8">
         {/* AI Enhancement Actions */}
