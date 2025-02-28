@@ -61,10 +61,8 @@ const Index = () => {
 
   const handleTemplateSelect = (template: PortfolioTemplate) => {
     setSelectedTemplate(template);
-  };
-
-  const handleViewDemo = () => {
-    navigate(`/portfolio/demo?template=${selectedTemplate}`);
+    // Navigate directly to the preview page when a template is selected
+    navigate(`/portfolio/demo?template=${template}`);
   };
 
   return (
@@ -176,16 +174,6 @@ const Index = () => {
                 onSelect={handleTemplateSelect}
               />
             ))}
-          </div>
-          
-          <div className="flex justify-center">
-            <Button 
-              size="lg" 
-              onClick={handleViewDemo}
-              className="px-8"
-            >
-              Preview Selected Template <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
           </div>
         </div>
       </section>

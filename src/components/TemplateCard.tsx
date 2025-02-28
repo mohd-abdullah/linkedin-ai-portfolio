@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Check } from "lucide-react";
+import { Check, ArrowRight } from "lucide-react";
 import { PortfolioTemplate } from "@/types/portfolio";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,7 @@ const TemplateCard = ({
   return (
     <Card 
       className={cn(
-        "overflow-hidden transition-all duration-300 cursor-pointer hover-lift",
+        "overflow-hidden transition-all duration-300 cursor-pointer hover-lift relative",
         isActive && "ring-2 ring-primary"
       )}
       onMouseEnter={() => setIsHovering(true)}
@@ -52,6 +52,18 @@ const TemplateCard = ({
             </div>
           </div>
         )}
+
+        {/* View overlay */}
+        <div 
+          className={cn(
+            "absolute inset-0 bg-black/60 flex items-center justify-center transition-opacity duration-300",
+            isHovering ? "opacity-100" : "opacity-0"
+          )}
+        >
+          <Button variant="outline" className="text-white border-white hover:bg-white/20 hover:text-white">
+            View Template <ArrowRight className="ml-2 h-4 w-4" />
+          </Button>
+        </div>
       </div>
       
       <CardContent className="p-4">
