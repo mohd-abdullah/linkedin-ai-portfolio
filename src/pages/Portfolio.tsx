@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -384,9 +385,9 @@ const ProfileSectionTabs = ({
         </div>
         <div className="bg-card rounded-lg p-6 border">
           <div className="flex flex-col md:flex-row gap-8 items-center md:items-start">
-            {data.profile.avatarUrl && (
+            {data.profile.profilePicture && (
               <img 
-                src={data.profile.avatarUrl} 
+                src={data.profile.profilePicture} 
                 alt={`${data.profile.firstName} ${data.profile.lastName}`}
                 className="rounded-full h-32 w-32 object-cover border-4 border-background shadow-sm"
               />
@@ -406,15 +407,17 @@ const ProfileSectionTabs = ({
               )}
               
               <div className="flex flex-wrap gap-2 justify-center md:justify-start">
-                {data.profile.locationName && (
+                {data.profile.location && (
                   <div className="text-sm text-muted-foreground bg-muted/50 px-3 py-1 rounded-full">
-                    {data.profile.locationName}
+                    {data.profile.location.city && data.profile.location.country
+                      ? `${data.profile.location.city}, ${data.profile.location.country}`
+                      : data.profile.location.city || data.profile.location.country}
                   </div>
                 )}
                 
-                {data.profile.industryName && (
+                {data.profile.industry && (
                   <div className="text-sm text-muted-foreground bg-muted/50 px-3 py-1 rounded-full">
-                    {data.profile.industryName}
+                    {data.profile.industry}
                   </div>
                 )}
               </div>
