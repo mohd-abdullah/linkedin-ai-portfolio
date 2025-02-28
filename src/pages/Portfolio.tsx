@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -10,6 +9,8 @@ import { ArrowLeft, Download, Mail, Printer, Sparkles, LayoutGrid, Briefcase, Gr
 import { PortfolioSettings, defaultPortfolioSettings } from "@/types/portfolio";
 import html2pdf from 'html2pdf.js';
 import { toast } from "sonner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ProfileCard from "@/components/ProfileCard";
 
 const Portfolio = () => {
   const params = useParams();
@@ -22,7 +23,7 @@ const Portfolio = () => {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [portfolioSettings, setPortfolioSettings] = useState<PortfolioSettings>(defaultPortfolioSettings);
   const [enhancementCount, setEnhancementCount] = useState(0);
-  const [activeSection, setActiveSection] = useState("intro");
+  const [activeTab, setActiveTab] = useState("intro");
   
   useEffect(() => {
     const handleScroll = () => {
@@ -30,20 +31,6 @@ const Portfolio = () => {
       const height = document.body.scrollHeight - window.innerHeight;
       const progress = height ? (scrollY / height) * 100 : 0;
       setScrollProgress(progress);
-      
-      // Update active section based on scroll position
-      const sections = ["intro", "experience", "education", "skills", "projects", "posts", "contact"];
-      
-      for (const section of sections) {
-        const element = document.getElementById(section);
-        if (element) {
-          const rect = element.getBoundingClientRect();
-          if (rect.top <= 200 && rect.bottom >= 200) {
-            setActiveSection(section);
-            break;
-          }
-        }
-      }
     };
     
     window.addEventListener("scroll", handleScroll);
@@ -85,14 +72,6 @@ const Portfolio = () => {
     
     fetchData();
   }, [params.id]);
-  
-  // Function to scroll to a section
-  const scrollToSection = (sectionId: string) => {
-    const section = document.getElementById(sectionId);
-    if (section) {
-      section.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
   
   // Functions for portfolio actions
   const handlePrint = () => {
@@ -270,89 +249,6 @@ const Portfolio = () => {
         </div>
       </header>
       
-      {/* Section Navigation */}
-      <div className="sticky top-16 bg-background/80 backdrop-blur-md z-30 border-b print:hidden">
-        <div className="container overflow-x-auto">
-          <div className="flex space-x-1 py-2">
-            <Button 
-              variant={activeSection === "intro" ? "default" : "ghost"} 
-              size="sm" 
-              onClick={() => scrollToSection("intro")}
-              className="flex items-center gap-1.5"
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              <span>Intro</span>
-            </Button>
-            
-            {portfolioSettings.showExperience && (
-              <Button 
-                variant={activeSection === "experience" ? "default" : "ghost"} 
-                size="sm" 
-                onClick={() => scrollToSection("experience")}
-                className="flex items-center gap-1.5"
-              >
-                <Briefcase className="h-3.5 w-3.5" />
-                <span>Experience</span>
-              </Button>
-            )}
-            
-            {portfolioSettings.showEducation && (
-              <Button 
-                variant={activeSection === "education" ? "default" : "ghost"} 
-                size="sm" 
-                onClick={() => scrollToSection("education")}
-                className="flex items-center gap-1.5"
-              >
-                <GraduationCap className="h-3.5 w-3.5" />
-                <span>Education</span>
-              </Button>
-            )}
-            
-            {portfolioSettings.showSkills && (
-              <Button 
-                variant={activeSection === "skills" ? "default" : "ghost"} 
-                size="sm" 
-                onClick={() => scrollToSection("skills")}
-                className="flex items-center gap-1.5"
-              >
-                <Code className="h-3.5 w-3.5" />
-                <span>Skills</span>
-              </Button>
-            )}
-            
-            <Button 
-              variant={activeSection === "projects" ? "default" : "ghost"} 
-              size="sm" 
-              onClick={() => scrollToSection("projects")}
-              className="flex items-center gap-1.5"
-            >
-              <Code className="h-3.5 w-3.5" />
-              <span>Projects</span>
-            </Button>
-            
-            <Button 
-              variant={activeSection === "posts" ? "default" : "ghost"} 
-              size="sm" 
-              onClick={() => scrollToSection("posts")}
-              className="flex items-center gap-1.5"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              <span>Posts</span>
-            </Button>
-            
-            <Button 
-              variant={activeSection === "contact" ? "default" : "ghost"} 
-              size="sm" 
-              onClick={() => scrollToSection("contact")}
-              className="flex items-center gap-1.5"
-            >
-              <Mail className="h-3.5 w-3.5" />
-              <span>Contact</span>
-            </Button>
-          </div>
-        </div>
-      </div>
-      
       <main className="container py-8 md:py-16 px-4 md:px-8">
         {/* AI Enhancement Actions */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 print:hidden">
@@ -386,12 +282,10 @@ const Portfolio = () => {
           )}
         </div>
         
-        <div id="portfolio-content">
-          <TemplatePreview 
-            data={data}
-            settings={portfolioSettings}
-            onContact={handleContact}
-          />
+        <div id="portfolio-content" className="mb-12">
+          <div className="mb-12">
+            <ProfileSectionTabs data={data} settings={portfolioSettings} onContact={handleContact} />
+          </div>
         </div>
       </main>
       
@@ -415,6 +309,334 @@ const Portfolio = () => {
         </div>
       </footer>
     </div>
+  );
+};
+
+// New component for the tabbed sections
+const ProfileSectionTabs = ({ 
+  data, 
+  settings, 
+  onContact 
+}: { 
+  data: LinkedInData; 
+  settings: PortfolioSettings; 
+  onContact: () => void;
+}) => {
+  return (
+    <Tabs defaultValue="intro" className="max-w-5xl mx-auto">
+      <TabsList className="mb-8 grid grid-cols-3 md:grid-cols-7 w-full">
+        <TabsTrigger value="intro" className="flex items-center gap-2">
+          <LayoutGrid className="h-4 w-4" />
+          <span className="hidden md:inline">Introduction</span>
+          <span className="md:hidden">Intro</span>
+        </TabsTrigger>
+        
+        {settings.showExperience && (
+          <TabsTrigger value="experience" className="flex items-center gap-2">
+            <Briefcase className="h-4 w-4" />
+            <span className="hidden md:inline">Experience</span>
+            <span className="md:hidden">Work</span>
+          </TabsTrigger>
+        )}
+        
+        {settings.showEducation && (
+          <TabsTrigger value="education" className="flex items-center gap-2">
+            <GraduationCap className="h-4 w-4" />
+            <span className="hidden md:inline">Education</span>
+            <span className="md:hidden">Edu</span>
+          </TabsTrigger>
+        )}
+        
+        {settings.showSkills && (
+          <TabsTrigger value="skills" className="flex items-center gap-2">
+            <Code className="h-4 w-4" />
+            <span className="hidden md:inline">Skills</span>
+            <span className="md:hidden">Skills</span>
+          </TabsTrigger>
+        )}
+        
+        <TabsTrigger value="projects" className="flex items-center gap-2">
+          <Code className="h-4 w-4" />
+          <span className="hidden md:inline">Projects</span>
+          <span className="md:hidden">Projects</span>
+        </TabsTrigger>
+        
+        <TabsTrigger value="posts" className="flex items-center gap-2">
+          <FileText className="h-4 w-4" />
+          <span className="hidden md:inline">Recent Posts</span>
+          <span className="md:hidden">Posts</span>
+        </TabsTrigger>
+        
+        <TabsTrigger value="contact" className="flex items-center gap-2">
+          <Mail className="h-4 w-4" />
+          <span className="hidden md:inline">Contact</span>
+          <span className="md:hidden">Contact</span>
+        </TabsTrigger>
+      </TabsList>
+      
+      {/* Introduction Tab */}
+      <TabsContent value="intro" className="animate-fade-in focus:outline-none">
+        <div className="flex items-center gap-2 mb-6">
+          <div className="bg-primary/10 p-2 rounded-full">
+            <LayoutGrid className="h-5 w-5 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold">Introduction</h2>
+        </div>
+        <div className="bg-card rounded-lg p-6 border">
+          <div className="flex flex-col md:flex-row gap-8 items-center md:items-start">
+            {data.profile.avatarUrl && (
+              <img 
+                src={data.profile.avatarUrl} 
+                alt={`${data.profile.firstName} ${data.profile.lastName}`}
+                className="rounded-full h-32 w-32 object-cover border-4 border-background shadow-sm"
+              />
+            )}
+            <div className="space-y-4 text-center md:text-left">
+              <div>
+                <h1 className="text-3xl font-bold">{data.profile.firstName} {data.profile.lastName}</h1>
+                {data.profile.headline && (
+                  <p className="text-lg text-muted-foreground mt-1">{data.profile.headline}</p>
+                )}
+              </div>
+              
+              {data.profile.summary && (
+                <div className="max-w-3xl">
+                  <p className="text-muted-foreground whitespace-pre-line">{data.profile.summary}</p>
+                </div>
+              )}
+              
+              <div className="flex flex-wrap gap-2 justify-center md:justify-start">
+                {data.profile.locationName && (
+                  <div className="text-sm text-muted-foreground bg-muted/50 px-3 py-1 rounded-full">
+                    {data.profile.locationName}
+                  </div>
+                )}
+                
+                {data.profile.industryName && (
+                  <div className="text-sm text-muted-foreground bg-muted/50 px-3 py-1 rounded-full">
+                    {data.profile.industryName}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </TabsContent>
+      
+      {/* Experience Tab */}
+      {settings.showExperience && (
+        <TabsContent value="experience" className="animate-fade-in focus:outline-none">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="bg-primary/10 p-2 rounded-full">
+              <Briefcase className="h-5 w-5 text-primary" />
+            </div>
+            <h2 className="text-2xl font-bold">Experience</h2>
+          </div>
+          <div className="bg-card rounded-lg p-6 border">
+            {data.experiences.length > 0 ? (
+              <div className="space-y-8">
+                {data.experiences.map((exp) => (
+                  <div key={exp.id} className="border-b last:border-0 pb-8 last:pb-0">
+                    <div className="flex items-start gap-4">
+                      <div className="hidden sm:flex h-12 w-12 flex-shrink-0 items-center justify-center rounded bg-secondary">
+                        {exp.companyLogo ? (
+                          <img 
+                            src={exp.companyLogo} 
+                            alt={exp.companyName}
+                            className="h-8 w-8 object-contain"
+                          />
+                        ) : (
+                          <span className="text-xl font-semibold">
+                            {exp.companyName.charAt(0)}
+                          </span>
+                        )}
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <h3 className="text-xl font-semibold">{exp.title}</h3>
+                        <p className="text-muted-foreground">{exp.companyName}</p>
+                        
+                        <div className="text-sm text-muted-foreground">
+                          {exp.startDate?.year && (
+                            <>
+                              {exp.startDate.month}/{exp.startDate.year} - 
+                              {exp.current ? ' Present' : exp.endDate ? ` ${exp.endDate.month}/${exp.endDate.year}` : ''}
+                            </>
+                          )}
+                          {exp.locationName && ` • ${exp.locationName}`}
+                        </div>
+                        
+                        {exp.description && (
+                          <p className="text-muted-foreground whitespace-pre-line mt-2">
+                            {exp.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">No experience information available.</p>
+              </div>
+            )}
+          </div>
+        </TabsContent>
+      )}
+      
+      {/* Education Tab */}
+      {settings.showEducation && (
+        <TabsContent value="education" className="animate-fade-in focus:outline-none">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="bg-primary/10 p-2 rounded-full">
+              <GraduationCap className="h-5 w-5 text-primary" />
+            </div>
+            <h2 className="text-2xl font-bold">Education</h2>
+          </div>
+          <div className="bg-card rounded-lg p-6 border">
+            {data.education.length > 0 ? (
+              <div className="space-y-8">
+                {data.education.map((edu) => (
+                  <div key={edu.id} className="border-b last:border-0 pb-8 last:pb-0">
+                    <div className="flex items-start gap-4">
+                      <div className="hidden sm:flex h-12 w-12 flex-shrink-0 items-center justify-center rounded bg-secondary">
+                        <GraduationCap className="h-6 w-6 text-primary" />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <h3 className="text-xl font-semibold">{edu.schoolName}</h3>
+                        
+                        {(edu.degree || edu.fieldOfStudy) && (
+                          <p className="text-muted-foreground">
+                            {edu.degree}{edu.degree && edu.fieldOfStudy ? `, ${edu.fieldOfStudy}` : edu.fieldOfStudy}
+                          </p>
+                        )}
+                        
+                        <div className="text-sm text-muted-foreground">
+                          {edu.startDate?.year && (
+                            <>
+                              {edu.startDate.year}
+                              {edu.endDate ? ` - ${edu.endDate.year}` : ''}
+                            </>
+                          )}
+                        </div>
+                        
+                        {edu.description && (
+                          <p className="text-muted-foreground whitespace-pre-line mt-2">
+                            {edu.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">No education information available.</p>
+              </div>
+            )}
+          </div>
+        </TabsContent>
+      )}
+      
+      {/* Skills Tab */}
+      {settings.showSkills && (
+        <TabsContent value="skills" className="animate-fade-in focus:outline-none">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="bg-primary/10 p-2 rounded-full">
+              <Code className="h-5 w-5 text-primary" />
+            </div>
+            <h2 className="text-2xl font-bold">Skills</h2>
+          </div>
+          <div className="bg-card rounded-lg p-6 border">
+            {data.skills.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {data.skills.map((skill) => (
+                  <div 
+                    key={skill.id} 
+                    className={`px-4 py-2 rounded-full text-sm font-medium
+                      ${skill.proficiency === "AI Suggested" 
+                        ? "bg-primary/10 text-primary border border-primary/20" 
+                        : "bg-secondary text-secondary-foreground"}`}
+                  >
+                    {skill.name}
+                    {skill.proficiency === "AI Suggested" && (
+                      <Sparkles className="ml-1 h-3 w-3 inline text-primary" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">No skills information available.</p>
+              </div>
+            )}
+          </div>
+        </TabsContent>
+      )}
+      
+      {/* Projects Tab */}
+      <TabsContent value="projects" className="animate-fade-in focus:outline-none">
+        <div className="flex items-center gap-2 mb-6">
+          <div className="bg-primary/10 p-2 rounded-full">
+            <Code className="h-5 w-5 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold">Projects</h2>
+        </div>
+        <div className="bg-card rounded-lg p-8 border text-center">
+          <h3 className="text-xl font-medium mb-2">Portfolio Projects</h3>
+          <p className="text-muted-foreground mb-4">
+            This section can be used to showcase your projects and portfolio work.
+          </p>
+          <div className="text-sm text-muted-foreground">
+            This is a placeholder section. In a full implementation, this would display actual projects.
+          </div>
+        </div>
+      </TabsContent>
+      
+      {/* Recent Posts Tab */}
+      <TabsContent value="posts" className="animate-fade-in focus:outline-none">
+        <div className="flex items-center gap-2 mb-6">
+          <div className="bg-primary/10 p-2 rounded-full">
+            <FileText className="h-5 w-5 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold">Recent Posts</h2>
+        </div>
+        <div className="bg-card rounded-lg p-8 border text-center">
+          <h3 className="text-xl font-medium mb-2">Latest Articles & Updates</h3>
+          <p className="text-muted-foreground mb-4">
+            This section can be used to showcase your recent blog posts, articles, or updates.
+          </p>
+          <div className="text-sm text-muted-foreground">
+            This is a placeholder section. In a full implementation, this would display actual blog posts.
+          </div>
+        </div>
+      </TabsContent>
+      
+      {/* Contact Tab */}
+      <TabsContent value="contact" className="animate-fade-in focus:outline-none print:hidden">
+        <div className="flex items-center gap-2 mb-6">
+          <div className="bg-primary/10 p-2 rounded-full">
+            <Mail className="h-5 w-5 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold">Contact</h2>
+        </div>
+        <div className="bg-card rounded-lg p-8 border text-center">
+          <h3 className="text-xl font-medium mb-2">Get in Touch</h3>
+          <p className="text-muted-foreground mb-6 max-w-lg mx-auto">
+            Interested in working together? Feel free to reach out to discuss opportunities.
+          </p>
+          {data.profile.email && (
+            <Button onClick={onContact}>
+              <Mail className="mr-2 h-4 w-4" />
+              Contact Me
+            </Button>
+          )}
+        </div>
+      </TabsContent>
+    </Tabs>
   );
 };
 
